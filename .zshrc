@@ -52,15 +52,22 @@ _tmux_git_split() {
   # Skip non-interactive shells — e.g. Claude Code snapshots this and runs `cd`
   # in a non-interactive shell, which would inject keystrokes into the pane.
   [[ -o interactive ]] || return
+  (( ZSH_SUBSHELL == 0 )) || return                           # not from a subshell — its `cd` is ephemeral
   [[ -n "$TMUX" ]] || return                                  # only inside tmux
   git rev-parse --is-inside-work-tree &>/dev/null || return   # only in a git work tree
   [[ "$(tmux display-message -p '#{window_panes}')" == 1 ]] || return  # only if single pane
 
-  # With linked worktrees, only split inside a worktree — not the main tree.
+  # With linked worktrees, only split inside a worktree — not the main tree
+  # (nor its subdirs, e.g. the .claude/worktrees/ folder that holds them).
   # (wc runs first so the common no-worktree case skips the rev-parse calls.)
-  if [[ "$(git worktree list | wc -l)" -gt 1 \
-        && "$(git rev-parse --git-dir)" == "$(git rev-parse --git-common-dir)" ]]; then
-    return
+  # Canonicalize both dirs (:A = realpath): git prints --git-dir absolute but
+  # --git-common-dir relative from a subdir, so a raw == only matched at the
+  # main tree's top and split on every other main-tree folder.
+  if [[ "$(git worktree list | wc -l)" -gt 1 ]]; then
+    local gitdir commondir
+    gitdir=$(git rev-parse --git-dir);           gitdir=${gitdir:A}
+    commondir=$(git rev-parse --git-common-dir); commondir=${commondir:A}
+    [[ "$gitdir" == "$commondir" ]] && return   # in the main tree → don't split
   fi
 
   local left new
@@ -69,28 +76,35 @@ _tmux_git_split() {
   tmux send-keys -t "$left" "nvim -c '0G'" C-m           # left  = editor (fugitive :0G status)
   tmux send-keys -t "$new"  'claude' C-m                 # right = claude (keeps focus)
 
-  # Name the window after the branch (fallback: dir), de-duping -> name-1, name-2…
+  # Resolve this workspace's label: the branch name, else the directory name.
+  local base
+  base=$(git branch --show-current 2>/dev/null); [[ -n "$base" ]] || base=${PWD:t}
+
+  # Name the window after it, de-duping against other windows -> base-1, base-2…
   local name wins n=1
-  name=$(git branch --show-current 2>/dev/null); [[ -n "$name" ]] || name=${PWD:t}
-  wins=$(tmux list-windows -F '#W')
-  if grep -qxF -- "$name" <<< "$wins"; then
-    while grep -qxF -- "$name-$n" <<< "$wins"; do ((n++)); done
-    name+="-$n"
-  fi
+  name=$base; wins=$(tmux list-windows -F '#W')
+  while grep -qxF -- "$name" <<< "$wins"; do name="$base-$n"; ((n++)); done
   tmux rename-window "$name"
+
+  # Title both panes with the window name, so the claude session matches the
+  # window (dedup already happened at the window level; the panes inherit it).
+  tmux select-pane -t "$left" -T "$name"
+  tmux select-pane -t "$new"  -T "$name"
 }
 add-zsh-hook chpwd _tmux_git_split
 
-# gw [query] — fuzzy-cd into a git worktree. `gw` opens the picker; `gw foo`
-# pre-filters and jumps straight there if the match is unique.
-gw() {
-  local line
-  line=$(git worktree list 2>/dev/null | fzf --height 40% --reverse \
-         --query="$1" --select-1 --exit-0) || return
-  cd "${line%% *}"   # first column is the path
+# cd override: if the arg isn't a real path, fuzzy-match it against this repo's
+# worktrees and cd there (e.g. `cd 1446` -> the pr-1446 worktree; unique match
+# jumps straight, otherwise fzf opens pre-filtered). Everything else is a plain
+# `cd`, so the chpwd split behaves exactly like a manual cd (no pane collapsing).
+cd() {
+  if [[ $# -ne 1 || $1 == -* || -d $1 ]]; then
+    builtin cd "$@"; return
+  fi
+  local dir
+  dir=$(git worktree list 2>/dev/null | fzf --height 40% --reverse \
+        --query="$1" --select-1 --exit-0 | awk '{print $1}')
+  builtin cd "${dir:-$1}"   # matched worktree, else fall back (errors like normal cd)
 }
 
 export PATH="$HOME/.local/bin:$PATH"
-
-# Storyboarder worktree helper: sb up|down|cd  (scripts/sb.sh in the repo)
-[ -f "$HOME/Git/storyboarder/scripts/sb.sh" ] && source "$HOME/Git/storyboarder/scripts/sb.sh"
