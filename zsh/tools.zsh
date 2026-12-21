@@ -1,3 +1,12 @@
+# ---- Editor ----
+# Without these, anything that opens "your editor" (Claude Code's ctrl+g, git
+# commit, crontab -e) falls back to macOS's /usr/bin/vi. Apple's build, when
+# invoked as `vi`, exits 1 if any command failed during the session — a typo
+# like `:Wq` is enough — even though a later `:wq` saved the file. Callers read
+# that as "editor failed" and throw the text away.
+export EDITOR=nvim
+export VISUAL=nvim
+
 # ---- Eza (better ls) -----
 alias ls="eza --icons=always"
 
