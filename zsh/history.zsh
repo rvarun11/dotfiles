@@ -1,7 +1,9 @@
 # History
 HISTFILE=$HOME/.zhistory
-SAVEHIST=1000
-HISTSIZE=999
+# HISTSIZE stays above SAVEHIST: hist_expire_dups_first needs the headroom to
+# drop duplicates before it starts losing unique entries.
+SAVEHIST=100000
+HISTSIZE=110000
 setopt share_history
 setopt hist_expire_dups_first
 setopt hist_ignore_dups

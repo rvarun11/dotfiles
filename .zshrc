@@ -12,9 +12,14 @@ fi
 # keeps the leftmost entry, so prepending still wins precedence.
 typeset -U path PATH
 
+# Homebrew env (PATH, FPATH, MANPATH). ~/.zprofile runs this too for login
+# shells, but that file is machine-local and untracked, and everything below
+# needs brew's bin dir, so don't depend on it. The -U above keeps the repeat
+# from duplicating PATH entries.
+[[ -x /opt/homebrew/bin/brew ]] && eval "$(/opt/homebrew/bin/brew shellenv)"
+
 eval "$(direnv hook zsh)"
 
-ZSH_THEME="powerlevel10k/powerlevel10k"
 source /opt/homebrew/share/powerlevel10k/powerlevel10k.zsh-theme
 
 # Enable vi. Stays here rather than in a part file: it resets the keymap, so it
@@ -23,8 +28,6 @@ bindkey -v
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
-
-[ -f "/Users/varunrajput/.ghcup/env" ] && . "/Users/varunrajput/.ghcup/env" # ghcup-env
 
 # ---- Modular config ----
 # %x is the file currently being sourced, and :A resolves the ~/.zshrc symlink
