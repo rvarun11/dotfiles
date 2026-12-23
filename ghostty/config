@@ -1,4 +1,4 @@
-# Send Option key as Alt/Meta so tmux Alt+hjkl pane switching works
+# Send Option as Alt/Meta so Alt-key shortcuts reach terminal programs
 macos-option-as-alt = true
 
 theme = Catppuccin Macchiato
