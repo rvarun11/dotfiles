@@ -15,7 +15,9 @@ brew "tmux"
 brew "neovim"
 brew "ripgrep"                  # Telescope's finder and live grep
 brew "tree-sitter-cli"          # nvim-treesitter builds parsers with it
-brew "node@22"                  # Mason's JS-based language servers
+# node@22 is keg-only, and `brew bundle` unlinks a keg-only formula unless told
+# otherwise, which takes `node` off PATH and breaks Mason's JS language servers.
+brew "node@22", link: true
 
 # Git
 brew "gh"
