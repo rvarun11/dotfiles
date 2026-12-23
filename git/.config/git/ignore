@@ -1,0 +1,5 @@
+**/.claude/settings.local.json
+
+# Neovim project-local config ('exrc' is on). Personal by default; a project
+# that wants to share one can force-add it.
+.nvim.lua
