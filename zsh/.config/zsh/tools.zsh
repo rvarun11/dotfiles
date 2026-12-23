@@ -12,7 +12,7 @@ alias ls="eza --icons=always"
 
 # ---- Zoxide (better cd) ----
 # Registers a chpwd hook to track visited dirs. Loading it here — before
-# zsh/tmux-git.zsh — keeps that hook ahead of the tmux ones, so a `cd` is
+# tmux-git.zsh — keeps that hook ahead of the tmux ones, so a `cd` is
 # recorded whether or not the tmux hooks bail out.
 eval "$(zoxide init zsh)"
 

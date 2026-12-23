@@ -23,7 +23,7 @@ eval "$(direnv hook zsh)"
 source /opt/homebrew/share/powerlevel10k/powerlevel10k.zsh-theme
 
 # Enable vi. Stays here rather than in a part file: it resets the keymap, so it
-# has to run before zsh/history.zsh installs the arrow-key bindings.
+# has to run before history.zsh installs the arrow-key bindings.
 bindkey -v
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
@@ -31,15 +31,17 @@ bindkey -v
 
 # ---- Modular config ----
 # %x is the file currently being sourced, and :A resolves the ~/.zshrc symlink
-# back into the dotfiles repo — so this finds zsh/ wherever the repo is cloned,
-# from any cwd. ($0 does NOT work here: in an rc file it is just "zsh", so
-# ${0:A:h} would silently expand to the current directory instead.)
+# back into the dotfiles repo — so this finds the parts in .config/zsh/ beside
+# it wherever the repo is cloned, from any cwd. ($0 does NOT work here: in an rc
+# file it is just "zsh", so ${0:A:h} would silently expand to the current
+# directory instead.) Stow links the same files into ~/.config/zsh, but going
+# through the repo means a new part loads before the next `stow` run.
 #
-# The list is explicit rather than a zsh/*.zsh glob because load order matters
+# The list is explicit rather than a *.zsh glob because load order matters
 # and alphabetical order is not the right one: history.zsh must follow the
 # `bindkey -v` above, and tools.zsh registers zoxide's chpwd hook, which should
 # precede the tmux hooks in tmux-git.zsh.
-ZSH_PARTS=${${(%):-%x}:A:h}/zsh
+ZSH_PARTS=${${(%):-%x}:A:h}/.config/zsh
 for _part in history tools tmux-git worktree; do
   source $ZSH_PARTS/$_part.zsh
 done
