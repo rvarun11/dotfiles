@@ -1,0 +1,5 @@
+# Most of this repo lives under dot-paths (zsh/.zshrc, zsh/.config/zsh/...),
+# which ripgrep and fd skip as hidden. Whitelisting them here makes file search
+# and grep (Telescope included) see them without passing --hidden. .git stays out.
+!.*
+.git/
